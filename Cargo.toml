@@ -7,14 +7,5 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-clack-plugin = { git = "https://github.com/prokopyl/clack.git" }
-clack-extensions = { git = "https://github.com/prokopyl/clack.git", features = [
-    "clack-plugin",
-    "audio-ports",
-    "note-ports",
-    "params",
-    "gui",
-    "raw-window-handle_05",
-] }
-iced_baseview = { git = "https://github.com/BillyDM/iced_baseview.git", branch = "main" }
-raw-window-handle = "0.5"
+nice-plug = { version = "0.4.2", default-features = false, features = ["editor"] }
+nice-plug-iced = "0.5.0"
