@@ -3,4 +3,14 @@ name = "impact"
 version = "0.1.0"
 edition = "2024"
 
+[lib]
+crate-type = ["cdylib"]
+
 [dependencies]
+clack-plugin = { git = "https://github.com/prokopyl/clack.git" }
+clack-extensions = { git = "https://github.com/prokopyl/clack.git", features = [
+    "clack-plugin",
+    "audio-ports",
+    "note-ports",
+    "params",
+] }
