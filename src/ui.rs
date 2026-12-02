@@ -12,7 +12,7 @@ use nice_plug_iced::{
 
 use crate::{
     audio::{ImpactParams, load_theme_mode, store_theme_mode},
-    components::{EnvelopeView, Knob},
+    components::{EnvelopeView, Knob, ParamBinding},
     theme::{Palette, ThemeMode},
 };
 
@@ -108,14 +108,9 @@ impl ImpactGui {
         let header = row![
             column![
                 text("IMPACT").size(22).color(palette.text_primary),
-                text("CLAP Kick Synthesizer")
-                    .size(12)
-                    .color(palette.text_muted),
+                text("  by im-neiru").size(12).color(palette.text_muted),
             ]
             .spacing(2),
-            container(text("KICK").size(11).color(palette.accent))
-                .padding([5, 12])
-                .style(move |_| palette.pill_style()),
             Space::new().width(Length::Fill),
             theme_toggle,
         ]
@@ -128,9 +123,6 @@ impl ImpactGui {
                 row![
                     text("ENVELOPE").size(11).color(palette.text_muted),
                     Space::new().width(Length::Fill),
-                    text("Pitch · Amp · Noise")
-                        .size(11)
-                        .color(palette.text_muted),
                 ]
                 .width(Length::Fill),
                 EnvelopeView {
@@ -142,6 +134,10 @@ impl ImpactGui {
                     noise_amount: params.noise_amount.value() / 100.0,
                     noise_decay_ms: params.noise_decay_ms.value(),
                     palette,
+                    amp_decay: param_binding(&params.amp_decay_ms, Message::AmpDecayChanged),
+                    pitch_decay: param_binding(&params.pitch_decay_ms, Message::PitchDecayChanged),
+                    noise_level: param_binding(&params.noise_amount, Message::NoiseAmountChanged),
+                    noise_time: param_binding(&params.noise_decay_ms, Message::NoiseDecayChanged),
                 }
                 .view(),
             ]
@@ -163,7 +159,12 @@ impl ImpactGui {
                         palette,
                         Message::PitchDecayChanged,
                     ),
-                    param_knob("Curve", &params.pitch_curve, palette, Message::PitchCurveChanged),
+                    param_knob(
+                        "Curve",
+                        &params.pitch_curve,
+                        palette,
+                        Message::PitchCurveChanged
+                    ),
                 ]
                 .spacing(16),
             ]
@@ -176,7 +177,12 @@ impl ImpactGui {
             column![
                 text("NOISE & OUTPUT").size(11).color(palette.text_muted),
                 row![
-                    param_knob("Amp", &params.amp_decay_ms, palette, Message::AmpDecayChanged),
+                    param_knob(
+                        "Amp",
+                        &params.amp_decay_ms,
+                        palette,
+                        Message::AmpDecayChanged
+                    ),
                     param_knob(
                         "Noise",
                         &params.noise_amount,
@@ -189,7 +195,12 @@ impl ImpactGui {
                         palette,
                         Message::NoiseDecayChanged,
                     ),
-                    param_knob("Output", &params.output_level, palette, Message::OutputChanged),
+                    param_knob(
+                        "Output",
+                        &params.output_level,
+                        palette,
+                        Message::OutputChanged
+                    ),
                 ]
                 .spacing(16),
             ]
@@ -198,9 +209,7 @@ impl ImpactGui {
         .padding(16)
         .style(move |_| palette.card_style());
 
-        let controls_row = row![pitch_card, body_card]
-            .spacing(14)
-            .width(Length::Fill);
+        let controls_row = row![pitch_card, body_card].spacing(14).width(Length::Fill);
 
         let root = column![header, envelope_card, controls_row]
             .spacing(14)
@@ -229,6 +238,17 @@ impl ImpactGui {
     fn scale_factor(&self) -> f32 {
         self.context.user_scale_factor()
     }
+}
+
+fn param_binding<'a>(
+    param: &FloatParam,
+    on_change: impl Fn(f32) -> Message + 'a,
+) -> ParamBinding<'a, Message> {
+    ParamBinding::new(
+        param.modulated_normalized_value(),
+        param.default_normalized_value(),
+        on_change,
+    )
 }
 
 fn param_knob<'a>(
