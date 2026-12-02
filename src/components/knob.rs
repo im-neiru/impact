@@ -1,3 +1,13 @@
+//! A rotary knob widget.
+//!
+//! The knob renders a dial with a ring of ticks, a centered cap and a
+//! colorable accent. Interaction supports drag (vertical), mouse wheel,
+//! and double-click to reset to a default value. Messages are emitted as
+//! normalized `0.0..=1.0` values via a caller-provided `on_change`.
+//!
+//! The accent color lets individual knobs be visually distinguished (e.g. one
+//! color per control) while sharing palette colors.
+
 use core::f32::consts::PI;
 
 use nice_plug_iced::iced::{
@@ -20,6 +30,8 @@ const SWEEP_ANGLE: f32 = 1.5 * PI; // 270 deg clockwise
 const DRAG_RANGE_PX: f32 = 200.0;
 const DOUBLE_CLICK_MS: u128 = 320;
 
+/// A labeled rotary knob. Call [`Knob::new`] then [`Knob::view`] to get an
+/// Iced [`Element`].
 pub struct Knob<'a, Message> {
     label: &'a str,
     value_text: String,
@@ -32,6 +44,15 @@ pub struct Knob<'a, Message> {
 }
 
 impl<'a, Message: 'a> Knob<'a, Message> {
+    /// Create a new knob.
+    ///
+    /// - `label`: caption shown above the dial.
+    /// - `value_text`: formatted current value shown below the dial.
+    /// - `value`: current value, clamped to `0.0..=1.0`.
+    /// - `default_value`: value used on double-click reset, clamped.
+    /// - `palette`: theme colors for surface/border/track.
+    /// - `accent_color`: color for active ticks and the indicator.
+    /// - `on_change`: callback producing a `Message` for new normalized values.
     pub fn new(
         label: &'a str,
         value_text: String,
@@ -53,6 +74,7 @@ impl<'a, Message: 'a> Knob<'a, Message> {
         }
     }
 
+    /// Consume the knob and produce an Iced element.
     pub fn view(self) -> Element<'a, Message> {
         let label = self.label;
         let value_text = self.value_text;

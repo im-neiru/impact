@@ -1,3 +1,10 @@
+//! CLAP plugin definition, automation parameters and audio processing.
+//!
+//! [`ImpactPlugin`] is a monophonic kick instrument. Eight normalized
+//! automation parameters ([`ImpactParams`]) are smoothed and passed to the
+//! [`KickSynth`] every sample, enabling sample-accurate automation. The GUI
+//! editor state and theme are persisted alongside the plugin.
+
 use std::{
     num::NonZeroU32,
     sync::{
@@ -11,6 +18,7 @@ use nice_plug_iced::{IcedEditor, IcedEditorState, iced::PollSubNotifier};
 
 use crate::{kick::KickSynth, theme::ThemeMode, ui};
 
+/// The Impact kick synthesizer plugin.
 pub struct ImpactPlugin {
     params: Arc<ImpactParams>,
     kick: KickSynth,
@@ -19,29 +27,42 @@ pub struct ImpactPlugin {
     editor_notifier: PollSubNotifier,
 }
 
+/// Automation parameters exposed to the host.
+///
+/// Each field maps to a smoothed [`FloatParam`]. Values are normalized
+/// `0.0..=1.0` internally; ranges, units and defaults are defined in
+/// [`Default::default`].
 #[derive(Params)]
 pub(crate) struct ImpactParams {
+    /// Pitch at note-on, in Hz.
     #[id = "start_hz"]
     pub start_hz: FloatParam,
 
+    /// Resting pitch after the sweep, in Hz.
     #[id = "end_hz"]
     pub end_hz: FloatParam,
 
+    /// Pitch sweep time constant, in ms.
     #[id = "pitch_decay"]
     pub pitch_decay_ms: FloatParam,
 
+    /// Pitch sweep exponent.
     #[id = "pitch_curve"]
     pub pitch_curve: FloatParam,
 
+    /// Amplitude time constant, in ms.
     #[id = "amp_decay"]
     pub amp_decay_ms: FloatParam,
 
+    /// Noise level, `0..100`%.
     #[id = "noise_amount"]
     pub noise_amount: FloatParam,
 
+    /// Noise time constant, in ms.
     #[id = "noise_decay"]
     pub noise_decay_ms: FloatParam,
 
+    /// Output level, `0..100`%.
     #[id = "output"]
     pub output_level: FloatParam,
 }
@@ -272,6 +293,7 @@ impl ClapPlugin for ImpactPlugin {
     ];
 }
 
+/// Read the persisted theme flag as a [`ThemeMode`]. `true` → dark.
 pub(crate) fn load_theme_mode(flag: &AtomicBool) -> ThemeMode {
     if flag.load(Ordering::Relaxed) {
         ThemeMode::Dark
@@ -280,6 +302,7 @@ pub(crate) fn load_theme_mode(flag: &AtomicBool) -> ThemeMode {
     }
 }
 
+/// Store `mode` in `flag`. Sets `true` for dark, `false` for light.
 pub(crate) fn store_theme_mode(flag: &AtomicBool, mode: ThemeMode) {
     flag.store(matches!(mode, ThemeMode::Dark), Ordering::Relaxed);
 }

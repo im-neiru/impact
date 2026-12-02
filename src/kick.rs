@@ -1,5 +1,13 @@
+//! Real-time kick synthesis engine.
+//!
+//! The synthesizer is a single monophonic voice: a pitch-swept sine body with
+//! a fast attack and exponential decay, plus a short burst of noise. All
+//! per-sample parameters are passed to [`KickSynth::next_sample`] by the host,
+//! which allows sample-accurate automation of the pitch and amplitude shaping.
+
 use core::f32::consts::TAU;
 
+/// A monophonic kick synthesizer.
 pub struct KickSynth {
     sample_rate: f32,
     phase: f32,
@@ -10,6 +18,7 @@ pub struct KickSynth {
 }
 
 impl KickSynth {
+    /// Create a new synth. `sample_rate` is clamped to a minimum of 1.0.
     pub fn new(sample_rate: f32) -> Self {
         Self {
             sample_rate: sample_rate.max(1.0),
@@ -21,10 +30,12 @@ impl KickSynth {
         }
     }
 
+    /// Update the sample rate. Values below 1.0 are clamped.
     pub fn set_sample_rate(&mut self, sample_rate: f32) {
         self.sample_rate = sample_rate.max(1.0);
     }
 
+    /// Trigger a new note. `velocity` is clamped to `0.05..=1.0`.
     pub fn trigger(&mut self, velocity: f32) {
         self.phase = 0.0;
         self.elapsed_samples = 0;
@@ -32,6 +43,7 @@ impl KickSynth {
         self.active = true;
     }
 
+    /// Silence the voice. Subsequent [`KickSynth::next_sample`] calls return 0.
     pub fn stop(&mut self) {
         self.active = false;
     }
@@ -45,6 +57,19 @@ impl KickSynth {
         (x as f32 / u32::MAX as f32) * 2.0 - 1.0
     }
 
+    /// Render the next output sample.
+    ///
+    /// Returns `0.0` when the voice is inactive. The voice deactivates itself
+    /// once both the amplitude and noise envelopes have decayed to silence.
+    ///
+    /// - `start_hz`: initial pitch at note-on.
+    /// - `end_hz`: resting pitch the sweep decays toward.
+    /// - `pitch_decay_ms`: time constant of the pitch sweep.
+    /// - `pitch_curve`: exponent shaping the pitch sweep.
+    /// - `amp_decay_ms`: time constant of the amplitude envelope.
+    /// - `noise_amount`: noise level `0.0..=1.0`.
+    /// - `noise_decay_ms`: time constant of the noise burst.
+    #[allow(clippy::too_many_arguments)]
     pub fn next_sample(
         &mut self,
         start_hz: f32,

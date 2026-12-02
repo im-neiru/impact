@@ -1,3 +1,10 @@
+//! Iced editor construction and layout.
+//!
+//! [`create_editor`] builds the plugin's GUI, wires controls to plugin
+//! parameters, and keeps the selected light/dark theme in sync with shared
+//! state. Layout is fully responsive: all cards fill the available space and
+//! knobs are evenly distributed.
+
 use core::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
@@ -93,9 +100,7 @@ impl ImpactGui {
         let icon_glyph = icon
             .map(|icon| char::from_u32(icon.codepoint).unwrap_or('?'))
             .unwrap_or('?');
-        let icon_family = icon
-            .map(|icon| icon.family)
-            .unwrap_or("Phosphor Regular");
+        let icon_family = icon.map(|icon| icon.family).unwrap_or("Phosphor Regular");
 
         let theme_toggle = button(
             row![
@@ -332,6 +337,14 @@ fn param_knob<'a>(
     .view()
 }
 
+/// Create the plugin editor.
+///
+/// - `params`: shared automation parameters.
+/// - `theme_dark`: shared flag storing the active [`ThemeMode`].
+/// - `editor_state`: persistent window/editor state.
+/// - `notifier`: notifier used to wake the UI thread on changes.
+///
+/// Returns `None` if the editor cannot be constructed.
 pub(crate) fn create_editor(
     params: Arc<ImpactParams>,
     theme_dark: Arc<AtomicBool>,

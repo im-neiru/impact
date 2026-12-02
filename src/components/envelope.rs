@@ -232,7 +232,10 @@ impl<'a, Message: 'a> EnvelopeView<'a, Message> {
         // Time axis along the bottom of the plot.
         let baseline = plot.bottom();
         frame.stroke(
-            &Path::line(Point::new(plot.left, baseline), Point::new(plot.left + plot.width, baseline)),
+            &Path::line(
+                Point::new(plot.left, baseline),
+                Point::new(plot.left + plot.width, baseline),
+            ),
             dashed_stroke(grid_color, AXIS_LINE_WIDTH),
         );
         frame.stroke(
@@ -308,14 +311,24 @@ impl<'a, Message: 'a> EnvelopeView<'a, Message> {
         let points = self.wave_points(plot, false);
         frame.stroke(
             &line_path(&points),
-            Stroke::default().with_color(Color { a: WAVE_BODY_ALPHA, ..self.palette.accent }).with_width(WAVE_LINE_WIDTH),
+            Stroke::default()
+                .with_color(Color {
+                    a: WAVE_BODY_ALPHA,
+                    ..self.palette.accent
+                })
+                .with_width(WAVE_LINE_WIDTH),
         );
 
         if self.noise_amount > 0.005 {
             let noise_points = self.wave_points(plot, true);
             frame.stroke(
                 &line_path(&noise_points),
-                Stroke::default().with_color(Color { a: WAVE_NOISE_ALPHA, ..self.palette.text_muted }).with_width(WAVE_LINE_WIDTH),
+                Stroke::default()
+                    .with_color(Color {
+                        a: WAVE_NOISE_ALPHA,
+                        ..self.palette.text_muted
+                    })
+                    .with_width(WAVE_LINE_WIDTH),
             );
         }
     }
@@ -358,7 +371,6 @@ impl<'a, Message: 'a> EnvelopeView<'a, Message> {
         );
     }
 
-    /// Hover guide, drag axis and value chip.
     fn draw_readout(
         &self,
         frame: &mut Frame,
@@ -397,12 +409,10 @@ impl<'a, Message: 'a> EnvelopeView<'a, Message> {
 
         let label = if let Some(handle) = active {
             if dragging == Some(handle) {
-                // While dragging, surface the delta moved along the drag axis.
                 match handle {
-                    Handle::Amp => format!(
-                        "Amp +{:.0} ms",
-                        self.amp_decay_ms - state.origin_plain[0]
-                    ),
+                    Handle::Amp => {
+                        format!("Amp +{:.0} ms", self.amp_decay_ms - state.origin_plain[0])
+                    }
                     Handle::Pitch => format!(
                         "Pitch +{:.0} ms",
                         self.pitch_decay_ms - state.origin_plain[0]
@@ -668,10 +678,14 @@ impl<'a, Message: 'a> Widget<Message, Theme, Renderer> for EnvelopeView<'a, Mess
                 let dx = position.x - state.origin.x;
                 let dy = position.y - state.origin.y;
                 let values = match handle {
-                    // Time based parameters are dragged along the time axis:
-                    // dragging right increases them.
-                    Handle::Amp => [state.origin_values[0] + dx / DRAG_RANGE_PX, state.origin_values[1]],
-                    Handle::Pitch => [state.origin_values[0] + dx / DRAG_RANGE_PX, state.origin_values[1]],
+                    Handle::Amp => [
+                        state.origin_values[0] + dx / DRAG_RANGE_PX,
+                        state.origin_values[1],
+                    ],
+                    Handle::Pitch => [
+                        state.origin_values[0] + dx / DRAG_RANGE_PX,
+                        state.origin_values[1],
+                    ],
                     // The noise handle is two dimensional: vertical is the level,
                     // horizontal is the decay.
                     Handle::Noise => [
