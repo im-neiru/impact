@@ -1,5 +1,7 @@
 mod audio;
-mod oscillator;
+mod components;
+mod kick;
+mod theme;
 mod ui;
 
 use audio::ImpactPlugin;

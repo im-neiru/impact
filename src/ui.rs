@@ -1,64 +1,221 @@
-use std::sync::Arc;
+use std::sync::{Arc, atomic::AtomicBool};
 
-use nice_plug::prelude::Param;
+use nice_plug::prelude::{FloatParam, Param};
 use nice_plug_iced::{
     IcedEditor, IcedEditorState, IcedNiceContext, IcedNiceSettings, PersistentState, application,
     create_iced_editor,
     iced::{
-        self, PollSubNotifier, Subscription, Theme,
-        widget::{Column, column, slider, text},
+        self, Alignment, Background, Border, Element, Length, PollSubNotifier, Subscription, Theme,
+        widget::{Space, button, column, container, row, text},
     },
 };
 
-use crate::audio::ImpactParams;
+use crate::{
+    audio::{ImpactParams, load_theme_mode, store_theme_mode},
+    components::{EnvelopeView, Knob},
+    theme::{Palette, ThemeMode},
+};
 
 struct EditorData {
     params: Arc<ImpactParams>,
+    theme_dark: Arc<AtomicBool>,
 }
 
 struct ImpactGui {
     persistent_state: PersistentState<EditorData>,
     context: IcedNiceContext,
+    theme_mode: ThemeMode,
 }
 
 #[derive(Debug, Clone, Copy)]
 enum Message {
     Poll,
+    StartHzChanged(f32),
+    EndHzChanged(f32),
+    PitchDecayChanged(f32),
+    PitchCurveChanged(f32),
+    AmpDecayChanged(f32),
+    NoiseAmountChanged(f32),
+    NoiseDecayChanged(f32),
     OutputChanged(f32),
+    ToggleTheme,
 }
 
 impl ImpactGui {
     fn new(persistent_state: PersistentState<EditorData>, context: IcedNiceContext) -> Self {
+        let theme_mode = load_theme_mode(&persistent_state.theme_dark);
         Self {
             persistent_state,
             context,
+            theme_mode,
         }
+    }
+
+    fn set_param(&self, param: &FloatParam, normalized: f32) {
+        let setter = self.context.nice_context.param_setter();
+        setter.begin_set_parameter(param);
+        setter.set_parameter_normalized(param, normalized);
+        setter.end_set_parameter(param);
     }
 
     fn update(&mut self, message: Message) {
-        if let Message::OutputChanged(value) = message {
-            let param = &self.persistent_state.params.output_level;
-            let setter = self.context.nice_context.param_setter();
-
-            setter.begin_set_parameter(param);
-            setter.set_parameter_normalized(param, value);
-            setter.end_set_parameter(param);
+        let params = &self.persistent_state.params;
+        match message {
+            Message::Poll => {}
+            Message::StartHzChanged(v) => self.set_param(&params.start_hz, v),
+            Message::EndHzChanged(v) => self.set_param(&params.end_hz, v),
+            Message::PitchDecayChanged(v) => self.set_param(&params.pitch_decay_ms, v),
+            Message::PitchCurveChanged(v) => self.set_param(&params.pitch_curve, v),
+            Message::AmpDecayChanged(v) => self.set_param(&params.amp_decay_ms, v),
+            Message::NoiseAmountChanged(v) => self.set_param(&params.noise_amount, v),
+            Message::NoiseDecayChanged(v) => self.set_param(&params.noise_decay_ms, v),
+            Message::OutputChanged(v) => self.set_param(&params.output_level, v),
+            Message::ToggleTheme => {
+                self.theme_mode = self.theme_mode.toggled();
+                store_theme_mode(&self.persistent_state.theme_dark, self.theme_mode);
+            }
         }
     }
 
-    fn view(&self) -> Column<'_, Message> {
-        let param = &self.persistent_state.params.output_level;
-        let value = param.modulated_normalized_value();
+    fn view(&self) -> Element<'_, Message> {
+        let palette = Palette::from_mode(self.theme_mode);
+        let params = &self.persistent_state.params;
 
-        column![
-            text("IMPACT").size(22),
-            text("CLAP Synthesizer").size(12),
-            text("Output"),
-            slider(0.0..=1.0, value, Message::OutputChanged).step(0.01_f32),
-            text(param.normalized_value_to_string(value, true)),
+        let theme_toggle = button(
+            text(self.theme_mode.label())
+                .size(11)
+                .color(palette.text_primary),
+        )
+        .padding([6, 14])
+        .style(move |_, status| {
+            let bg = match status {
+                button::Status::Hovered | button::Status::Pressed => palette.accent_soft,
+                _ => palette.surface,
+            };
+            button::Style {
+                background: Some(Background::Color(bg)),
+                text_color: palette.text_primary,
+                border: Border {
+                    color: palette.border,
+                    width: 1.0,
+                    radius: 999.0.into(),
+                },
+                ..Default::default()
+            }
+        })
+        .on_press(Message::ToggleTheme);
+
+        let header = row![
+            column![
+                text("IMPACT").size(22).color(palette.text_primary),
+                text("CLAP Kick Synthesizer")
+                    .size(12)
+                    .color(palette.text_muted),
+            ]
+            .spacing(2),
+            container(text("KICK").size(11).color(palette.accent))
+                .padding([5, 12])
+                .style(move |_| palette.pill_style()),
+            Space::new().width(Length::Fill),
+            theme_toggle,
         ]
-        .padding(24)
-        .spacing(14)
+        .align_y(Alignment::Center)
+        .spacing(12)
+        .width(Length::Fill);
+
+        let envelope_card = container(
+            column![
+                row![
+                    text("ENVELOPE").size(11).color(palette.text_muted),
+                    Space::new().width(Length::Fill),
+                    text("Pitch · Amp · Noise")
+                        .size(11)
+                        .color(palette.text_muted),
+                ]
+                .width(Length::Fill),
+                EnvelopeView {
+                    start_hz: params.start_hz.value(),
+                    end_hz: params.end_hz.value(),
+                    pitch_decay_ms: params.pitch_decay_ms.value(),
+                    pitch_curve: params.pitch_curve.value(),
+                    amp_decay_ms: params.amp_decay_ms.value(),
+                    noise_amount: params.noise_amount.value() / 100.0,
+                    noise_decay_ms: params.noise_decay_ms.value(),
+                    palette,
+                }
+                .view(),
+            ]
+            .spacing(8),
+        )
+        .width(Length::Fill)
+        .padding(16)
+        .style(move |_| palette.card_style());
+
+        let pitch_card = container(
+            column![
+                text("PITCH").size(11).color(palette.text_muted),
+                row![
+                    param_knob("Start", &params.start_hz, palette, Message::StartHzChanged),
+                    param_knob("Base", &params.end_hz, palette, Message::EndHzChanged),
+                    param_knob(
+                        "Decay",
+                        &params.pitch_decay_ms,
+                        palette,
+                        Message::PitchDecayChanged,
+                    ),
+                    param_knob("Curve", &params.pitch_curve, palette, Message::PitchCurveChanged),
+                ]
+                .spacing(16),
+            ]
+            .spacing(12),
+        )
+        .padding(16)
+        .style(move |_| palette.card_style());
+
+        let body_card = container(
+            column![
+                text("NOISE & OUTPUT").size(11).color(palette.text_muted),
+                row![
+                    param_knob("Amp", &params.amp_decay_ms, palette, Message::AmpDecayChanged),
+                    param_knob(
+                        "Noise",
+                        &params.noise_amount,
+                        palette,
+                        Message::NoiseAmountChanged,
+                    ),
+                    param_knob(
+                        "N-Decay",
+                        &params.noise_decay_ms,
+                        palette,
+                        Message::NoiseDecayChanged,
+                    ),
+                    param_knob("Output", &params.output_level, palette, Message::OutputChanged),
+                ]
+                .spacing(16),
+            ]
+            .spacing(12),
+        )
+        .padding(16)
+        .style(move |_| palette.card_style());
+
+        let controls_row = row![pitch_card, body_card]
+            .spacing(14)
+            .width(Length::Fill);
+
+        let root = column![header, envelope_card, controls_row]
+            .spacing(14)
+            .padding(20)
+            .width(Length::Fill)
+            .height(Length::Fill);
+
+        container(root)
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .style(move |_| container::Style {
+                background: Some(Background::Color(palette.canvas)),
+                ..Default::default()
+            })
+            .into()
     }
 
     fn subscription(&self) -> Subscription<Message> {
@@ -66,7 +223,7 @@ impl ImpactGui {
     }
 
     fn theme(&self) -> Option<Theme> {
-        Some(Theme::Light)
+        Some(self.theme_mode.iced_theme())
     }
 
     fn scale_factor(&self) -> f32 {
@@ -74,14 +231,28 @@ impl ImpactGui {
     }
 }
 
+fn param_knob<'a>(
+    label: &'a str,
+    param: &FloatParam,
+    palette: Palette,
+    on_change: impl Fn(f32) -> Message + 'a,
+) -> Element<'a, Message> {
+    let value = param.modulated_normalized_value();
+    let default_value = param.default_normalized_value();
+    let value_text = param.normalized_value_to_string(value, true);
+
+    Knob::new(label, value_text, value, default_value, palette, on_change).view()
+}
+
 pub(crate) fn create_editor(
     params: Arc<ImpactParams>,
+    theme_dark: Arc<AtomicBool>,
     editor_state: Arc<IcedEditorState>,
     notifier: PollSubNotifier,
 ) -> Option<IcedEditor> {
     create_iced_editor(
         editor_state,
-        EditorData { params },
+        EditorData { params, theme_dark },
         notifier,
         IcedNiceSettings::new()
             .with_tile("Impact")

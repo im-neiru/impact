@@ -7,5 +7,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-nice-plug = { version = "0.4.2", default-features = false, features = ["editor"] }
-nice-plug-iced = "0.5.0"
+nice-plug = { version = "0.4.2", default-features = false, features = [
+    "editor",
+] }
+nice-plug-iced = { version = "0.5.0", features = ["advanced", "canvas"] }
