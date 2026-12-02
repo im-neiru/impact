@@ -1,50 +1,23 @@
+//! **Impact** — a customizable kick synthesizer CLAP plugin.
+//!
+//! This crate implements [`ImpactPlugin`] using the `nice-plug` plugin
+//! framework and an Iced GUI. The modules are:
+//!
+//! - `audio`: plugin definition, automation parameters and audio processing.
+//! - `kick`: the real-time kick synthesis engine.
+//! - `components`: reusable Iced widgets (knob, envelope view).
+//! - `theme`: light/dark palettes and shared styling.
+//! - `ui`: the editor layout and wiring to plugin parameters.
+//! - `main`: a standalone binary for local testing (not part of the plugin).
+
 mod audio;
-mod oscillator;
-mod ports;
+mod components;
+mod kick;
+mod theme;
+mod ui;
 
-use audio::ImpactAudioProcessor;
-use clack_extensions::{audio_ports::PluginAudioPorts, note_ports::PluginNotePorts};
-use clack_plugin::prelude::*;
-use ports::ImpactMainThread;
+/// The plugin entry point exported to hosts via `nice_export_clap!`.
+pub use audio::ImpactPlugin;
+use nice_plug::prelude::*;
 
-pub struct ImpactPlugin;
-
-impl Plugin for ImpactPlugin {
-    type AudioProcessor<'a> = ImpactAudioProcessor;
-    type Shared<'a> = ();
-    type MainThread<'a> = ImpactMainThread;
-
-    fn declare_extensions(
-        builder: &mut PluginExtensions<Self>,
-        _shared: Option<&Self::Shared<'_>>,
-    ) {
-        builder
-            .register::<PluginAudioPorts>()
-            .register::<PluginNotePorts>();
-    }
-}
-
-impl DefaultPluginFactory for ImpactPlugin {
-    fn get_descriptor() -> PluginDescriptor {
-        use clack_plugin::plugin::features::*;
-
-        PluginDescriptor::new("com.im-neiru.impact", "Impact").with_features([
-            INSTRUMENT,
-            SYNTHESIZER,
-            MONO,
-        ])
-    }
-
-    fn new_shared(_host: HostSharedHandle<'_>) -> Result<Self::Shared<'_>, PluginError> {
-        Ok(())
-    }
-
-    fn new_main_thread<'a>(
-        _host: HostMainThreadHandle<'a>,
-        _shared: &'a Self::Shared<'a>,
-    ) -> Result<Self::MainThread<'a>, PluginError> {
-        Ok(ImpactMainThread)
-    }
-}
-
-clack_export_entry!(SinglePluginEntry<ImpactPlugin>);
+nice_export_clap!(ImpactPlugin);
