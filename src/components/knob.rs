@@ -27,6 +27,7 @@ pub struct Knob<'a, Message> {
     default_value: f32,
     size: f32,
     palette: Palette,
+    accent_color: Color,
     on_change: Box<dyn Fn(f32) -> Message + 'a>,
 }
 
@@ -37,6 +38,7 @@ impl<'a, Message: 'a> Knob<'a, Message> {
         value: f32,
         default_value: f32,
         palette: Palette,
+        accent_color: Color,
         on_change: impl Fn(f32) -> Message + 'a,
     ) -> Self {
         Self {
@@ -44,8 +46,9 @@ impl<'a, Message: 'a> Knob<'a, Message> {
             value_text,
             value: value.clamp(0.0, 1.0),
             default_value: default_value.clamp(0.0, 1.0),
-            size: 56.0,
+            size: 60.0,
             palette,
+            accent_color,
             on_change: Box::new(on_change),
         }
     }
@@ -60,6 +63,7 @@ impl<'a, Message: 'a> Knob<'a, Message> {
             default_value: self.default_value,
             size: self.size,
             palette,
+            accent_color: self.accent_color,
             on_change: self.on_change,
         });
 
@@ -87,6 +91,7 @@ struct KnobDial<'a, Message> {
     default_value: f32,
     size: f32,
     palette: Palette,
+    accent_color: Color,
     on_change: Box<dyn Fn(f32) -> Message + 'a>,
 }
 
@@ -236,7 +241,7 @@ impl<Message> Widget<Message, Theme, Renderer> for KnobDial<'_, Message> {
                     ..Default::default()
                 },
                 Background::Color(if active {
-                    self.palette.accent
+                    self.accent_color
                 } else {
                     self.palette.track_bg
                 }),
@@ -251,7 +256,7 @@ impl<Message> Widget<Message, Theme, Renderer> for KnobDial<'_, Message> {
                 ),
                 border: Border {
                     color: if hovered {
-                        self.palette.accent
+                        self.accent_color
                     } else {
                         self.palette.border
                     },
@@ -286,7 +291,7 @@ impl<Message> Widget<Message, Theme, Renderer> for KnobDial<'_, Message> {
                 ..Default::default()
             },
             Background::Color(Color {
-                ..self.palette.accent
+                ..self.accent_color
             }),
         );
     }

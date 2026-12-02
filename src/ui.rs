@@ -1,11 +1,14 @@
-use std::sync::{Arc, atomic::AtomicBool};
+use core::sync::atomic::AtomicBool;
+use std::sync::Arc;
 
+use iconflow::{Pack, Size, Style, fonts, try_icon};
 use nice_plug::prelude::{FloatParam, Param};
 use nice_plug_iced::{
     IcedEditor, IcedEditorState, IcedNiceContext, IcedNiceSettings, PersistentState, application,
     create_iced_editor,
     iced::{
-        self, Alignment, Background, Border, Element, Length, PollSubNotifier, Subscription, Theme,
+        self, Alignment, Background, Border, Color, Element, Font, Length, PollSubNotifier,
+        Subscription, Theme,
         widget::{Space, button, column, container, row, text},
     },
 };
@@ -81,10 +84,31 @@ impl ImpactGui {
         let palette = Palette::from_mode(self.theme_mode);
         let params = &self.persistent_state.params;
 
+        let (icon_name, icon_style) = if self.theme_mode.is_dark() {
+            ("moon", Style::Regular)
+        } else {
+            ("sun", Style::Regular)
+        };
+        let icon = try_icon(Pack::Phosphor, icon_name, icon_style, Size::Regular).ok();
+        let icon_glyph = icon
+            .map(|icon| char::from_u32(icon.codepoint).unwrap_or('?'))
+            .unwrap_or('?');
+        let icon_family = icon
+            .map(|icon| icon.family)
+            .unwrap_or("Phosphor Regular");
+
         let theme_toggle = button(
-            text(self.theme_mode.label())
-                .size(11)
-                .color(palette.text_primary),
+            row![
+                text(icon_glyph.to_string())
+                    .size(16)
+                    .font(Font::with_name(icon_family))
+                    .color(palette.text_primary),
+                text(self.theme_mode.label())
+                    .size(11)
+                    .color(palette.text_primary),
+            ]
+            .align_y(Alignment::Center)
+            .spacing(6),
         )
         .padding([6, 14])
         .style(move |_, status| {
@@ -141,79 +165,109 @@ impl ImpactGui {
                 }
                 .view(),
             ]
-            .spacing(8),
+            .spacing(8)
+            .width(Length::Fill)
+            .height(Length::Fill),
         )
         .width(Length::Fill)
-        .padding(16)
+        .height(Length::Fill)
+        .padding(14)
         .style(move |_| palette.card_style());
 
         let pitch_card = container(
             column![
                 text("PITCH").size(11).color(palette.text_muted),
                 row![
-                    param_knob("Start", &params.start_hz, palette, Message::StartHzChanged),
-                    param_knob("Base", &params.end_hz, palette, Message::EndHzChanged),
-                    param_knob(
+                    knob_cell(param_knob(
+                        "Start",
+                        &params.start_hz,
+                        palette,
+                        Message::StartHzChanged,
+                        palette.accent
+                    )),
+                    knob_cell(param_knob(
+                        "Base",
+                        &params.end_hz,
+                        palette,
+                        Message::EndHzChanged,
+                        palette.accent_alt
+                    )),
+                    knob_cell(param_knob(
                         "Decay",
                         &params.pitch_decay_ms,
                         palette,
                         Message::PitchDecayChanged,
-                    ),
-                    param_knob(
+                        palette.accent_secondary
+                    )),
+                    knob_cell(param_knob(
                         "Curve",
                         &params.pitch_curve,
                         palette,
-                        Message::PitchCurveChanged
-                    ),
+                        Message::PitchCurveChanged,
+                        palette.accent_alt
+                    )),
                 ]
-                .spacing(16),
+                .spacing(8)
+                .width(Length::Fill),
             ]
-            .spacing(12),
+            .spacing(10)
+            .width(Length::Fill),
         )
-        .padding(16)
+        .width(Length::Fill)
+        .padding(14)
         .style(move |_| palette.card_style());
 
         let body_card = container(
             column![
                 text("NOISE & OUTPUT").size(11).color(palette.text_muted),
                 row![
-                    param_knob(
+                    knob_cell(param_knob(
                         "Amp",
                         &params.amp_decay_ms,
                         palette,
-                        Message::AmpDecayChanged
-                    ),
-                    param_knob(
+                        Message::AmpDecayChanged,
+                        palette.accent_secondary
+                    )),
+                    knob_cell(param_knob(
                         "Noise",
                         &params.noise_amount,
                         palette,
                         Message::NoiseAmountChanged,
-                    ),
-                    param_knob(
+                        palette.accent_alt
+                    )),
+                    knob_cell(param_knob(
                         "N-Decay",
                         &params.noise_decay_ms,
                         palette,
                         Message::NoiseDecayChanged,
-                    ),
-                    param_knob(
+                        palette.accent_secondary
+                    )),
+                    knob_cell(param_knob(
                         "Output",
                         &params.output_level,
                         palette,
-                        Message::OutputChanged
-                    ),
+                        Message::OutputChanged,
+                        palette.accent_alt
+                    )),
                 ]
-                .spacing(16),
+                .spacing(8)
+                .width(Length::Fill),
             ]
-            .spacing(12),
+            .spacing(10)
+            .width(Length::Fill),
         )
-        .padding(16)
+        .width(Length::Fill)
+        .padding(14)
         .style(move |_| palette.card_style());
 
-        let controls_row = row![pitch_card, body_card].spacing(14).width(Length::Fill);
+        let controls_row = row![pitch_card, body_card]
+            .spacing(12)
+            .width(Length::Fill)
+            .align_y(Alignment::Start);
 
         let root = column![header, envelope_card, controls_row]
-            .spacing(14)
-            .padding(20)
+            .spacing(12)
+            .padding(16)
             .width(Length::Fill)
             .height(Length::Fill);
 
@@ -251,17 +305,31 @@ fn param_binding<'a>(
     )
 }
 
+fn knob_cell<'a>(knob: Element<'a, Message>) -> Element<'a, Message> {
+    container(knob).center_x(Length::Fill).into()
+}
+
 fn param_knob<'a>(
     label: &'a str,
     param: &FloatParam,
     palette: Palette,
     on_change: impl Fn(f32) -> Message + 'a,
+    accent_color: Color,
 ) -> Element<'a, Message> {
     let value = param.modulated_normalized_value();
     let default_value = param.default_normalized_value();
     let value_text = param.normalized_value_to_string(value, true);
 
-    Knob::new(label, value_text, value, default_value, palette, on_change).view()
+    Knob::new(
+        label,
+        value_text,
+        value,
+        default_value,
+        palette,
+        accent_color,
+        on_change,
+    )
+    .view()
 }
 
 pub(crate) fn create_editor(
@@ -278,7 +346,7 @@ pub(crate) fn create_editor(
             .with_tile("Impact")
             .with_always_redraw(true),
         |persistent_state, context| {
-            Ok(application(
+            let app = application(
                 persistent_state,
                 context,
                 ImpactGui::new,
@@ -287,8 +355,27 @@ pub(crate) fn create_editor(
             )
             .theme(ImpactGui::theme)
             .scale_factor(ImpactGui::scale_factor)
-            .subscription(ImpactGui::subscription)
-            .run())
+            .subscription(ImpactGui::subscription);
+
+            // Register the Phosphor icon font so the theme toggle glyphs render.
+            let app = fonts().iter().fold(app, |app, font| app.font(font.bytes));
+
+            Ok(app.run())
         },
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn theme_toggle_icons_resolve() {
+        for name in ["moon", "sun"] {
+            let icon = try_icon(Pack::Phosphor, name, Style::Regular, Size::Regular)
+                .unwrap_or_else(|err| panic!("missing phosphor icon {name:?}: {err:?}"));
+            assert_eq!(icon.family, "Phosphor Regular");
+            assert!(char::from_u32(icon.codepoint).is_some());
+        }
+    }
 }

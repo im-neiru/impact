@@ -16,6 +16,10 @@ impl ThemeMode {
         }
     }
 
+    pub fn is_dark(self) -> bool {
+        matches!(self, Self::Dark)
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             Self::Light => "Light",
@@ -41,6 +45,8 @@ pub struct Palette {
     pub accent: Color,
     pub accent_soft: Color,
     pub accent_border: Color,
+    pub accent_alt: Color,
+    pub accent_secondary: Color,
     pub track_bg: Color,
     pub shadow_color: Color,
 }
@@ -57,6 +63,8 @@ impl Palette {
                 accent: Color::from_rgb(0.231, 0.510, 0.965),       // #3B82F6
                 accent_soft: Color::from_rgba(0.231, 0.510, 0.965, 0.10),
                 accent_border: Color::from_rgba(0.231, 0.510, 0.965, 0.28),
+                accent_alt: Color::from_rgb(0.486, 0.227, 0.929),    // #7C3AED
+                accent_secondary: Color::from_rgb(0.168, 0.702, 0.537), // #2CC26E
                 track_bg: Color::from_rgb(0.910, 0.925, 0.953),     // #E8ECF3
                 shadow_color: Color::from_rgba8(15, 23, 42, 0.07),
             },
@@ -69,6 +77,8 @@ impl Palette {
                 accent: Color::from_rgb(0.376, 0.647, 0.980),       // #60A5FA
                 accent_soft: Color::from_rgba(0.376, 0.647, 0.980, 0.14),
                 accent_border: Color::from_rgba(0.376, 0.647, 0.980, 0.35),
+                accent_alt: Color::from_rgb(0.659, 0.498, 0.98),     // #A78BFA
+                accent_secondary: Color::from_rgb(0.341, 0.690, 0.369), // #57D58C
                 track_bg: Color::from_rgb(0.141, 0.169, 0.224),     // #242B39
                 shadow_color: Color::from_rgba8(0, 0, 0, 0.43),
             },

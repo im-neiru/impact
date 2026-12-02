@@ -16,7 +16,6 @@ use nice_plug_iced::iced::{
 
 use crate::theme::Palette;
 
-const ENVELOPE_HEIGHT: f32 = 112.0;
 const PAD_X: f32 = 8.0;
 const PAD_Y: f32 = 10.0;
 const SAMPLE_COUNT: usize = 96;
@@ -476,7 +475,11 @@ impl<'a, Message: 'a> EnvelopeView<'a, Message> {
 
             let radius = if active { 6.5 } else { 5.5 };
             let border = if active {
-                self.palette.accent
+                match handle {
+                    Handle::Amp => self.palette.accent,
+                    Handle::Pitch => self.palette.accent_alt,
+                    Handle::Noise => self.palette.accent,
+                }
             } else {
                 self.palette.accent_border
             };
@@ -489,7 +492,11 @@ impl<'a, Message: 'a> EnvelopeView<'a, Message> {
             frame.fill(
                 &Path::circle(position, radius * 0.38),
                 if active {
-                    self.palette.accent
+                    match handle {
+                        Handle::Amp => self.palette.accent,
+                        Handle::Pitch => self.palette.accent_alt,
+                        Handle::Noise => self.palette.accent,
+                    }
                 } else {
                     self.palette.accent_soft
                 },
@@ -596,11 +603,11 @@ impl<'a, Message: 'a> Widget<Message, Theme, Renderer> for EnvelopeView<'a, Mess
     }
 
     fn size(&self) -> Size<Length> {
-        Size::new(Length::Fill, Length::Fixed(ENVELOPE_HEIGHT))
+        Size::new(Length::Fill, Length::Fill)
     }
 
     fn layout(&mut self, _tree: &mut Tree, _renderer: &Renderer, limits: &Limits) -> Node {
-        let resolved = limits.resolve(Length::Fill, Length::Fixed(ENVELOPE_HEIGHT), Size::ZERO);
+        let resolved = limits.resolve(Length::Fill, Length::Fill, Size::ZERO);
         Node::new(resolved)
     }
 
@@ -770,6 +777,8 @@ impl<'a, Message: 'a> Widget<Message, Theme, Renderer> for EnvelopeView<'a, Mess
 mod tests {
     use super::*;
     use crate::theme::ThemeMode;
+
+    const ENVELOPE_HEIGHT: f32 = 96.0;
 
     fn view(
         amp_decay_ms: f32,
